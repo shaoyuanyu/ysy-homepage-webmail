@@ -6,12 +6,13 @@
 #   2) Node 按「引用方所在目录」向上解析依赖——mail/src/* 的 import 从
 #      mail/node_modules 解析、webmail/src/* 从 webmail/node_modules 解析，
 #      两个依赖树都必须安装（各自 lockfile，--ignore-workspace 独立装）。
-# 用法：docker build -f webmail.Dockerfile -t webmail .
+# 用法：docker build -t webmail .
 
 # ---- 依赖阶段（better-sqlite3 在 alpine 上需源码编译：python3 + make + g++）----
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 RUN apk add --no-cache python3 make g++
-RUN corepack enable
+# Node 26 起官方镜像不再内置 corepack，直接安装固定版本 pnpm
+RUN npm install -g pnpm@10.33.0
 WORKDIR /app
 COPY webmail/package.json webmail/pnpm-lock.yaml ./webmail/
 COPY mail/package.json mail/pnpm-lock.yaml ./mail/
@@ -21,7 +22,7 @@ RUN cd webmail && pnpm install --frozen-lockfile --ignore-workspace
 RUN cd mail && pnpm install --frozen-lockfile --prod --ignore-workspace
 
 # ---- 运行阶段 ----
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 

@@ -24,6 +24,14 @@ mail/          # 共享邮件核心库（db / imap / fetcher / search / thread�
 
 ## 开发
 
+需要 Node.js 26 + pnpm 10（仓库根 `.nvmrc` 已提供；`pnpm install` 前先 `nvm use`）。
+Node 26 起官方安装包不再内置 corepack，首次需自行安装 pnpm：
+
+```bash
+nvm use
+npm install -g pnpm@10.33.0
+```
+
 两个子项目**各自独立**（各自的 `package.json` / `pnpm-lock.yaml`，不是 workspace）：
 
 ```bash
