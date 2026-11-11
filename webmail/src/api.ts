@@ -680,6 +680,9 @@ function listMessages(ctx: WebmailContext, url: URL) {
   const names = contactNameMap(ctx.db);
 
   if (query.q) {
+    // 搜索视图没有游标（`next: null`），顺序由 `searchMessages` 保证与列表同口径：
+    // `date DESC, message_id DESC`，且 `limit` 在同一条 SQL 里生效（取最近的 N 封）。
+    // 2026-11-11 用户报「搜索时不是按日期排序」——旧实现原样吐 FTS 的扫描（入库）序。
     const hits = searchMessages(ctx.db, query.q, limit);
     const items = hits
       .map((h) => messageOf(ctx, h.messageId))

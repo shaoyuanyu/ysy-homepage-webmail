@@ -15,7 +15,7 @@ MAIL-AGENT.md 第八节第 1、3、4、5 步的实现。独立包、独立进程
 | `src/message.ts` | MIME 解析与入库：`messages` 按 Message-ID 单份（库键 `mid:<裸id小写>`），副本落 `copies`，幂等；`pruneOrphanMessages()` = **集合化**清理已无副本的邮件与 FTS 行（逐封删 FTS 是 O(n²)，见 webmail README 的事故记录）；`removeEmlFiles()` 在事务提交后回收原文文件 |
 | `src/fetcher.ts` | 增量同步 + **首轮倒序分块回填**（2026-10-08）：新账号从最新 UID 往下逐块抓（最新优先）、逐块落游标（重启续抓）、一次 FETCH 取一批原文；UIDVALIDITY 变化重建、大小阈值、标记回读窗口 90 天 |
 | `src/idle.ts` | IDLE 监听：exists 事件唤醒、3 分钟兜底轮询（**有待回填时改用 1.5 秒回填节拍**，且回填轮不重跑标记回读）、指数退避重连、AbortSignal 停机 |
-| `src/search.ts` | 搜索封装：≥3 字符走 trigram `MATCH`，1~2 字符走 `LIKE` 兜底 |
+| `src/search.ts` | 搜索封装：≥3 字符走 trigram `MATCH`，1~2 字符走 `LIKE` 兜底；结果按 `date DESC, message_id DESC` 排序（与列表同口径，`LIMIT` 与排序同一条 SQL） |
 | `src/ledger.ts` | `agent.db`：`tool_ledger`（只追加台账，工具层写、不可绕过）+ `pending_sends`（发信闸门队列，含 MIME 字节） |
 | `src/flags.ts` | **全包唯一 STORE**（3.5）：只碰 `\Seen`/`\Flagged`、`+FLAGS`/`-FLAGS`、`uid: true`、索引外消息拒绝、多副本一起写、前值/后值落台账；账号级互斥锁（`withAccountLock`） |
 | `src/send.ts` | `send_as_agent` + 发信闸门（3.7）：白名单直发，白名单外进 `pending_sends`；确认/丢弃走 HTTP 端点（非 MCP 工具）；MailComposer 构造一次 MIME → SMTP 与 `APPEND` 同一份字节（红线 6）；`\Sent` 探测不到拒发（红线 5） |
@@ -96,7 +96,7 @@ pnpm typecheck
 - **首轮回填（`test/backfill.test.ts`，7 条，2026-10-08）**：`MAIL_AGENT_BACKFILL_CHUNK=1` 把块压到最小，逐块断言——第一块吃的是**最新**那封、游标逐块递减、**关库重开（模拟重启）后从游标续抓**、铺满后进度归零且再同步 0 封、回填完成后新邮件走增量（进 `ingested`）、回填途中新到的邮件当轮即入库（不等历史抓完）。最后一条是**残留同步状态的自愈**：水位线还在（`last_seen_uid = 6711`）而本地一封副本都没有（删过账号）时，必须当作从未同步过重来——否则服务端几千封全被当成「早就抓过了」，一封信都不下来（红线 22、MAIL-AGENT.md 4.17.1）。
 - UIDVALIDITY 变化后重建该文件夹索引，孤儿 message 一并清理。
 - IDLE 唤醒（新邮件 631ms 入库，不等兜底轮询）与优雅停机。
-- trigram 模糊搜索 6 条（`test/search.test.ts`）。
+- trigram 模糊搜索 7 条（`test/search.test.ts`；含 2026-11-11 的结果排序：按日期倒序、`limit` 取最近 N 封）。
 - **audit（5 条）**：源码扫描——STORE 只在 `flags.ts`（且无整体替换语义）、APPEND/SMTP 只在 `send.ts`、全包无 EXPUNGE/MOVE/DELETE、`flags.ts` 之外的 `mailboxOpen` 一律 readOnly、**worker 侧模块不 import 凭据/IMAP/SMTP/工具面服务端（5.3）**。
 - **flags（4 条）**：多副本一起写、前值/后值落台账、`\Answered` 不受影响、索引外消息与空 change 拒绝。
 - **send（7 条）**：白名单直发且 SMTP 与留底字节一致；白名单外进队列、确认原样发出、丢弃永不发出、重复处理拒绝；cc 外发同样触发闸门；找不到「已发送」拒发且 SMTP 不发出。

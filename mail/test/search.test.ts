@@ -87,3 +87,44 @@ describe("trigram 模糊搜索", () => {
     expect(hits[0].accounts.slice().sort()).toEqual(["a", "b"]);
   });
 });
+
+describe("搜索结果顺序（2026-11-11）", () => {
+  it("按日期倒序、limit 取最近的 N 封（不是 FTS 的扫描序）", async () => {
+    const db = openDb(":memory:");
+    const datedMeta = (uid: number, iso: string, subject: string): NewMeta => ({
+      uid,
+      flags: [],
+      internalDate: new Date(iso),
+      size: 100,
+      envelope: {
+        date: new Date(iso),
+        subject,
+        from: [{ name: "", address: "hr@example.com" }],
+        messageId: `<order${uid}@test.local>`,
+      },
+    });
+    // 入库顺序刻意与日期顺序不同（FTS 的行序 = 入库序）：旧实现把它原样当作结果顺序，
+    // 于是「搜索时不是按日期排序」（用户 2026-11-11 报障）。
+    const seeds = [
+      { uid: 1, iso: "2026-09-20T10:00:00+08:00", subject: "排序测试 早" },
+      { uid: 2, iso: "2026-09-22T10:00:00+08:00", subject: "排序测试 晚" },
+      { uid: 3, iso: "2026-09-21T10:00:00+08:00", subject: "排序测试 中" },
+    ];
+    for (const s of seeds) {
+      await ingestMessage(db, dataDir, {
+        accountId: "a",
+        folder: "INBOX",
+        meta: datedMeta(s.uid, s.iso, s.subject),
+      });
+    }
+
+    const newestFirst = ["排序测试 晚", "排序测试 中", "排序测试 早"];
+    // trigram 路径（≥3 字符）与列表同口径：date DESC, message_id DESC
+    expect(searchMessages(db, "排序测试").map((h) => h.subject)).toEqual(newestFirst);
+    // LIKE 兜底路径（1~2 字符）同一排序
+    expect(searchMessages(db, "排序").map((h) => h.subject)).toEqual(newestFirst);
+    // ⚠ limit 必须与 ORDER BY 在同一条 SQL 里：取「最近的一封」，而不是「入库第一封」再排
+    expect(searchMessages(db, "排序测试", 1).map((h) => h.subject)).toEqual(["排序测试 晚"]);
+    db.close();
+  });
+});

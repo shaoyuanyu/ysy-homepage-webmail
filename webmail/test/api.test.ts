@@ -108,6 +108,19 @@ describe("webmaild HTTP API", () => {
     expect(like.items.map((i) => i.messageId)).toEqual(["mid:w01@test.local"]);
   });
 
+  it("搜索结果同样按时间倒序（与列表同口径，2026-11-11 用户报障）", async () => {
+    // `project` 命中 w05(14:00) 与 w06(15:00)；而 FTS 的扫描序 = 入库序，正好是
+    // w05 → w06（旧实现因此把**较旧**的排在上面）。这条用例能真的抓住「搜索不按
+    // 日期排序」——只命中一封的用例抓不到。
+    const res = (await (await api("/messages?q=project")).json()) as {
+      items: { messageId: string }[];
+    };
+    expect(res.items.map((i) => i.messageId)).toEqual([
+      "mid:w06@test.local",
+      "mid:w05@test.local",
+    ]);
+  });
+
   it("游标分页：第一页拿满 limit，第二页取剩余", async () => {
     const p1 = (await (await api("/messages?limit=4")).json()) as {
       items: { messageId: string }[];
