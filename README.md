@@ -20,7 +20,7 @@
 Dockerfile     # webmail 镜像（webmaild）。构建上下文必须同时包含 mail/ 与 webmail/
 webmail/       # webmaild：站内邮箱的同步与读写 API（IMAP/SMTP + SQLite）
 mail/          # 不在本仓库：源码在 ysy-mail-agent
-               #   镜像构建时由流水线快照进来；本地开发是软链 mail -> ../ysy-homepage-mail-agent
+               #   镜像构建时由流水线快照进来；本地开发是软链 mail -> ../ysy-mail-agent
 ```
 
 ## 开发
@@ -36,7 +36,7 @@ npm install -g pnpm@10.33.0
 两个子项目**各自独立**（各自的 `package.json` / `pnpm-lock.yaml`，不是 workspace）。本地先把 mail 包放进工作区（软链，已 gitignore）：
 
 ```bash
-[ -e mail ] || ln -s ../ysy-homepage-mail-agent mail
+[ -e mail ] || ln -s ../ysy-mail-agent mail
 cd mail    && pnpm install && pnpm test && pnpm typecheck
 cd webmail && pnpm install && pnpm test && pnpm typecheck
 ```

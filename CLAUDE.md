@@ -11,14 +11,14 @@
 
 - `webmail/` 运行时**直接 import** `../mail/src/*.js`（相对路径，跨目录）——所以工作区里必须有 `mail/`：
   - **镜像构建**：主仓库流水线给本仓库打 `release-v*` 标签前，会把 `ysy-mail-agent` 的源码快照进本仓库的 `mail/`（标签指向那个快照提交）；
-  - **本地开发**：`mail` 是指向相邻克隆的软链（`ln -s ../ysy-homepage-mail-agent mail`），已被 `.gitignore` 忽略。
+  - **本地开发**：`mail` 是指向相邻克隆的软链（`ln -s ../ysy-mail-agent mail`），已被 `.gitignore` 忽略。
 - 两个子项目**各自独立**：各自的 `package.json` / `pnpm-lock.yaml`，**不是** pnpm workspace。装依赖要 `cd` 进去装。Node 按引用方所在目录解析依赖，所以两个依赖树都要装。
 - 根 `Dockerfile` = webmail 镜像（构建上下文 = 仓库根，COPY `mail/` + `webmail/`）。
 
 ## 常用命令
 
 ```bash
-[ -e mail ] || ln -s ../ysy-homepage-mail-agent mail   # 本地开发：把 mail 包放到工作区
+[ -e mail ] || ln -s ../ysy-mail-agent mail   # 本地开发：把 mail 包放到工作区
 cd mail    && pnpm install && pnpm typecheck            # mail 包（改它请去它自己的仓库）
 cd webmail && pnpm install && pnpm test && pnpm typecheck
 docker build -t webmail .                              # 本地构建 webmail 镜像
@@ -30,4 +30,4 @@ docker build -t webmail .                              # 本地构建 webmail �
 
 ⚠ 镜像仓库的构建规则不需要自定义规则：**根 Dockerfile 就是 webmail 的**，ACR 内置规则天然正确（这正是本仓库独立出来的原因）。
 
-**mail-agent 镜像**在自己的仓库 `ysy-mail-agent` 构建（ACR 镜像仓库 `ysy-homepage-mail-agent`，绑定该仓库、内置规则构建其根 `Dockerfile`），版本号取**该仓库自身**的提交日期-短SHA，与 webmail 的版本号各自独立。由主仓库 Variable `MAIL_AGENT_ENABLED=true` 启用（未启用时流水线行为不变）。部署 = 主仓库 `deploy.sh` 的第三个参数经 frp stcp 隧道（VPS 宿主回环 2222，`compass-ssh-visitor` 容器）SSH 到 compass-pc，以受限密钥（强制命令）触发 `~/mail-agent/deploy-mail-agent.sh <版本>`：拉取 + 入口校验（Cmd 含 `tsx` 且暴露 9711）+ 换 `:current` 标签 + 重启 + 健康探测，失败自动回退上一版。⚠ 改 `ysy-mail-agent/scripts/deploy-mail-agent.sh` 后要 scp 同步到 compass-pc（`~/mail-agent/deploy-mail-agent.sh`）；主仓库 `scripts/deploy.sh` 改完同步到 VPS。
+**mail-agent 镜像**在自己的仓库 `ysy-mail-agent` 构建（ACR 镜像仓库 `ysy-mail-agent`，绑定该仓库、内置规则构建其根 `Dockerfile`），版本号取**该仓库自身**的提交日期-短SHA，与 webmail 的版本号各自独立。由主仓库 Variable `MAIL_AGENT_ENABLED=true` 启用（未启用时流水线行为不变）。部署 = 主仓库 `deploy.sh` 的第三个参数经 frp stcp 隧道（VPS 宿主回环 2222，`compass-ssh-visitor` 容器）SSH 到 compass-pc，以受限密钥（强制命令）触发 `~/mail-agent/deploy-mail-agent.sh <版本>`：拉取 + 入口校验（Cmd 含 `tsx` 且暴露 9711）+ 换 `:current` 标签 + 重启 + 健康探测，失败自动回退上一版。⚠ 改 `ysy-mail-agent/scripts/deploy-mail-agent.sh` 后要 scp 同步到 compass-pc（`~/mail-agent/deploy-mail-agent.sh`）；主仓库 `scripts/deploy.sh` 改完同步到 VPS。
