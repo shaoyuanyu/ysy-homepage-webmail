@@ -12,7 +12,7 @@ import {
   type DovecotHandle,
 } from "./dovecot.js";
 import { chunkUids, UID_CHUNK_SIZE } from "../src/write.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 let dovecot: DovecotHandle;
 let sink: SmtpSink;

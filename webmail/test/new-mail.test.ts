@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiServer, runSync } from "../src/api.js";
 import { makeContext, type TestContext } from "./context.js";
 import { deliverFixtures, startDovecot, waitReady, type DovecotHandle } from "./dovecot.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 /**
  * 「收到新邮件」提醒的口径（2026-10-11）：**只有收件箱里真的新到的信**才算。

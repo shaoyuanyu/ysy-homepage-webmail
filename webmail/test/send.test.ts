@@ -5,7 +5,7 @@ import { simpleParser } from "mailparser";
 import { createApiServer } from "../src/api.js";
 import { makeContext, type TestContext } from "./context.js";
 import { connectUser, startDovecot, waitReady, type DovecotHandle } from "./dovecot.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 /** 无 Sent 邮箱的配置（验证「找不到已发送文件夹则拒发」） */
 const PLAIN_CONF = `protocols = imap

@@ -8,7 +8,7 @@ import {
   type DovecotHandle,
 } from "./dovecot.js";
 import { makeContext, type TestContext } from "./context.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 /**
  * `/health` 的历史回填进度（2026-10-08）。

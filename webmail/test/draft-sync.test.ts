@@ -7,7 +7,7 @@ import { createApiServer } from "../src/api.js";
 import { mirrorDrafts } from "../src/draft-mirror.js";
 import { makeContext, type TestContext } from "./context.js";
 import { connectUser, startDovecot, waitReady, type DovecotHandle } from "./dovecot.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 /**
  * 草稿 → 服务器「草稿」文件夹镜像（2026-10-06）。

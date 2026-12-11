@@ -20,6 +20,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # mail 包的源码在独立仓库 ysy-homepage-mail-agent：放进 mail/ 才能装依赖、过类型检查与跑测试
+      # （目录结构与镜像构建时一致，见 Dockerfile）。用**只读 deploy key** 取——仓库 Secret
+      # MAIL_AGENT_REPO_DEPLOY_KEY_RO，权限只有这一个仓库的读；不给 PAT（PAT 的权限面大得多）。
+      - name: Checkout mail package (ysy-homepage-mail-agent)
+        uses: actions/checkout@v7
+        with:
+          repository: shaoyuanyu/ysy-homepage-mail-agent
+          path: mail
+          ssh-key: ${{ secrets.MAIL_AGENT_REPO_DEPLOY_KEY_RO }}
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -34,21 +44,16 @@ jobs:
             mail/pnpm-lock.yaml
             webmail/pnpm-lock.yaml
 
-      # ⚠ 两个子项目必须**都装**：mail 的 tsconfig 编译范围含 ../webmail/test/
-      #   （共享的 SMTP sink 与工具），且 webmail 运行时 import ../mail/src/*。
+      # ⚠ 两个依赖树都要装：webmail 运行时 import mail/src/*，Node 按引用方所在目录解析依赖。
       - name: Install dependencies
         run: |
           (cd mail && pnpm install --frozen-lockfile)
           (cd webmail && pnpm install --frozen-lockfile)
 
       - name: Typecheck
-        run: |
-          (cd mail && pnpm typecheck)
-          (cd webmail && pnpm typecheck)
+        run: (cd webmail && pnpm typecheck)
 
-      # mail 的部分用例会起 dovecot 容器（CONTAINER_BIN 缺省 docker，
-      # ubuntu runner 原生可用）。
+      # 部分用例会起 dovecot 容器（CONTAINER_BIN 缺省 docker，ubuntu runner 原生可用）。
+      # mail 包自己的测试在 ysy-homepage-mail-agent 的 CI 里跑，这里只跑 webmail。
       - name: Test
-        run: |
-          (cd mail && pnpm test)
-          (cd webmail && pnpm test)
+        run: (cd webmail && pnpm test)

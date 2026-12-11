@@ -15,7 +15,7 @@ import { createApiServer } from "../src/api.js";
 import type { WebmailAccountsFile } from "../src/types.js";
 import { makeContext, type TestContext } from "./context.js";
 import { startDovecot, waitReady, type DovecotHandle } from "./dovecot.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 let dovecot: DovecotHandle;
 let sink: SmtpSink;

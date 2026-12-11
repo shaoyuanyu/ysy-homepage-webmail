@@ -13,7 +13,7 @@ import {
   type DovecotHandle,
 } from "./dovecot.js";
 import { deleteUid } from "../src/write.js";
-import { startSmtpSink, type SmtpSink } from "./smtp-sink.js";
+import { startSmtpSink, type SmtpSink } from "../../mail/test/smtp-sink.js";
 
 let dovecot: DovecotHandle;
 let sink: SmtpSink;
