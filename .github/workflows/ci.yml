@@ -26,7 +26,7 @@ jobs:
       - name: Checkout mail package (ysy-homepage-mail-agent)
         uses: actions/checkout@v7
         with:
-          repository: shaoyuanyu/ysy-homepage-mail-agent
+          repository: shaoyuanyu/ysy-mail-agent
           path: mail
           ssh-key: ${{ secrets.MAIL_AGENT_REPO_DEPLOY_KEY_RO }}
 
