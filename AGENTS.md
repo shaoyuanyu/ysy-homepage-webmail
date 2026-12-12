@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 本仓库（`ysy-homepage-webmail`）是个人主页的**站内邮箱后端**：`webmail/`（webmaild，站内邮箱 API）。
 它运行时依赖的邮件核心库 `mail/`（mailagentd，同时是邮件 agent）在**独立仓库 `shaoyuanyu/ysy-mail-agent`**（2026-12-12 拆出，带历史）。
